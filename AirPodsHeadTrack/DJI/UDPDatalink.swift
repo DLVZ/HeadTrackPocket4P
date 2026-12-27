@@ -253,6 +253,9 @@ private final class DumlSessionTransport {
     private(set) var lastTxSeq = 0
     private(set) var inboundDatagramCount = 0
     private(set) var rejectedDatagramCount = 0
+    private(set) var rawInboundDatagramCount = 0
+    private(set) var firstInboundHex = ""
+    private var pendingRaw: [Data] = []
     private var seenType2 = false
     private var seenType3 = false
 
@@ -280,6 +283,9 @@ private final class DumlSessionTransport {
         seenType3 = false
         inboundDatagramCount = 0
         rejectedDatagramCount = 0
+        rawInboundDatagramCount = 0
+        firstInboundHex = ""
+        pendingRaw.removeAll(keepingCapacity: true)
         let p = UdpPipe(host: ip, port: port, log: log)
         pipe = p
         // 留时间给「本地网络」权限弹窗
@@ -291,19 +297,57 @@ private final class DumlSessionTransport {
         pipe = nil
     }
 
+    /// 握手阶段读取「未经过 sessionId 过滤」的原始入站包。
+    ///
+    /// Pocket 3 的回包里 session id 与本地一致，严格过滤没问题；但 4P 有可能
+    /// 在握手回包里放自己分配的会话号。若继续严格过滤，就会把回包全部丢掉，
+    /// 表现成「握手无回包」——其实相机回了。这里宽松收包并采用远端会话号。
     func handshake(payload: Data, attempts: Int = 20) -> Data? {
         lastHandshakeAttemptCount = 0
         for i in 0..<attempts {
             guard isOpen else { return nil }
             lastHandshakeAttemptCount = i + 1
             sendRaw(pktType: 0x00, payload: payload)
-            let replies = recvAll(durationMs: 350)
-            guard isOpen else { return nil }
-            if let reply = replies.first(where: { $0.count >= 8 && $0[6] == 0x00 }) {
-                return reply
+            let deadline = DispatchTime.now().uptimeNanoseconds + 350_000_000
+            var reply: Data?
+            while DispatchTime.now().uptimeNanoseconds < deadline {
+                let raw = drainRawFromPipe()
+                if !raw.isEmpty {
+                    for d in raw {
+                        rawInboundDatagramCount += 1
+                        if firstInboundHex.isEmpty { firstInboundHex = Self.hexPrefix(d, 24) }
+                        if d.count >= 8 && d[6] == 0x00, reply == nil { reply = d }
+                        else { pendingRaw.append(d) }
+                    }
+                }
+                if reply != nil { break }
+                Thread.sleep(forTimeInterval: 0.004)
             }
+            guard let reply else { continue }
+            guard isOpen else { return nil }
+            let remote = Self.sessionId(in: reply) ?? sessionId
+            if remote != sessionId {
+                log("握手回包会话号 0x\(String(remote, radix: 16)) 与本地 0x\(String(sessionId, radix: 16)) 不同，改用远端会话号")
+                sessionId = remote
+            }
+            observe(reply)
+            return reply
         }
         return nil
+    }
+
+    private func drainRawFromPipe() -> [Data] { pipe?.drain() ?? [] }
+
+    private func takeBatch() -> [Data] {
+        if pendingRaw.isEmpty { return pipe?.drain() ?? [] }
+        var batch = pendingRaw
+        pendingRaw.removeAll(keepingCapacity: true)
+        batch += pipe?.drain() ?? []
+        return batch
+    }
+
+    static func hexPrefix(_ data: Data, _ maxBytes: Int) -> String {
+        data.prefix(maxBytes).map { String(format: "%02x", $0) }.joined(separator: " ")
     }
 
     func syncSeqToPeerChannel() {
@@ -362,7 +406,7 @@ private final class DumlSessionTransport {
         let deadline = DispatchTime.now().uptimeNanoseconds + UInt64(durationMs) * 1_000_000
         var out: [Data] = []
         while DispatchTime.now().uptimeNanoseconds < deadline {
-            let batch = pipe.drain()
+            let batch = takeBatch()
             if !batch.isEmpty {
                 for data in batch {
                     guard accept(data) else { continue }
@@ -382,7 +426,7 @@ private final class DumlSessionTransport {
         let deadline = DispatchTime.now().uptimeNanoseconds + UInt64(durationMs) * 1_000_000
         var out: [Data] = []
         while DispatchTime.now().uptimeNanoseconds < deadline {
-            let batch = pipe.drain()
+            let batch = takeBatch()
             if !batch.isEmpty {
                 for data in batch {
                     guard accept(data) else { continue }
@@ -600,6 +644,15 @@ final class UDPDatalink: NSObject, ObservableObject, DUMLTransport {
         note("本机 Wi-Fi IPv4：\(local.isEmpty ? "未取到（检查「本地网络」权限）" : local.joined(separator: ", "))")
         let gateways = candidateGateways()
         note("候选相机网关：\(gateways.joined(separator: " / "))")
+        if let first = local.first {
+            let p = first.split(separator: ".").map(String.init)
+            if p.count == 4 {
+                let hint = (p[0] == "192" && p[1] == "168" && p[2] == "2")
+                    ? "（与 Pocket 3 热点网段一致）"
+                    : "（不是 192.168.2.x；若这是家里路由器的网段，说明 iPad 没连到相机热点）"
+                note("当前 Wi-Fi 网段：\(p[0]).\(p[1]).\(p[2]).0/24 \(hint)")
+            }
+        }
 
         var diagnostics: [String] = []
         for gw in gateways {
@@ -640,9 +693,10 @@ final class UDPDatalink: NSObject, ObservableObject, DUMLTransport {
         hs[0] = UInt8(tx.baseSeq & 0xFF)
         hs[1] = UInt8((tx.baseSeq >> 8) & 0xFF)
         guard tx.handshake(payload: Data(hs), attempts: handshakeAttempts) != nil else {
-            let reason = "握手无回包 重试=\(tx.lastHandshakeAttemptCount) 收包=\(tx.inboundDatagramCount) 异session包=\(tx.rejectedDatagramCount)"
+            let hex = tx.firstInboundHex.isEmpty ? "无" : tx.firstInboundHex
+            let reason = "握手无回包 重试=\(tx.lastHandshakeAttemptCount) 原始包=\(tx.rawInboundDatagramCount) 收包=\(tx.inboundDatagramCount) 异session包=\(tx.rejectedDatagramCount) 首包=\(hex)"
             note("UDP 握手失败（\(gateway)）：\(reason)", level: .warn)
-            let reachable = tx.inboundDatagramCount > 0 || tx.rejectedDatagramCount > 0
+            let reachable = tx.rawInboundDatagramCount > 0
             clearTransport(tx)
             tx.close()
             return AttemptResult(succeeded: false,
