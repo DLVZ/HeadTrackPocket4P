@@ -180,11 +180,11 @@ final class PocketLink: ObservableObject {
                 self.phase = .ready
                 self.phaseDetail = "UDP \(Pocket4P.cameraHost):\(Pocket4P.udpDUMLPort)"
                 self.log.add("数据链路就绪，可开启头追", level: .ok)
-            } else if self.udpWaitElapsed >= 8 {
+            } else if self.udpWaitElapsed >= 30 {
                 timer.invalidate(); self.udpWaitTimer = nil
                 self.phase = .error
-                self.phaseDetail = "UDP 链路超时，请确认已加入相机热点且相机屏幕未处于休眠"
-                self.log.add("UDP 链路超时", level: .err)
+                self.phaseDetail = "相机会话建立超时：请确认 Wi-Fi 连的是 Pocket 热点、相机已激活且屏幕未休眠"
+                self.log.add("相机会话建立超时（未收到 04/50 心跳回包）", level: .err)
             }
         }
     }
@@ -200,13 +200,31 @@ final class PocketLink: ObservableObject {
         else if ble.isReady { ble.send(frame) }
     }
 
+    /// 04/01 摇杆 PWM 连续流（真机验证的云台控制通道，中位 1024，范围 363...1685）
+    func setGimbal(pitch: Int, yaw: Int) {
+        udp.setGimbal(pitch: pitch, yaw: yaw)
+    }
+
+    /// Hold：静默把控制流拉回中位（不写日志，避免每帧刷屏）
+    func holdGimbal() { udp.sendNeutral() }
+
     func recenter() {
-        sendCritical(GimbalCommand.recenter())
-        log.add("已发送云台回中 04/4C FE08")
+        if udp.isReady {
+            udp.requestRecenter()
+            log.add("已排队云台回中 04/01 中位 + 04/4C FE08")
+        } else {
+            sendCritical(GimbalCommand.recenter())
+            log.add("已发送云台回中 04/4C FE08")
+        }
     }
 
     func stopGimbal() {
-        sendCritical(GimbalCommand.stop())
-        log.add("已发送云台停止 04/0C 0")
+        if udp.isReady {
+            udp.sendNeutral()
+            log.add("已停止 04/01 控制流并回到中位")
+        } else {
+            sendCritical(GimbalCommand.stop())
+            log.add("已发送云台停止 04/0C 0")
+        }
     }
 }

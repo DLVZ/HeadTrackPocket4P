@@ -102,44 +102,48 @@ final class HeadTrackEngine: ObservableObject {
 
     private func publish(_ result: HeadPose) {
         pose = result
-        guard isTracking, !settings.hold else { return }
+        guard isTracking else { return }
+        // Hold 时显式把 04/01 流拉回中位，否则泵会持续用上一次的转速转动
+        if settings.hold { link.holdGimbal(); return }
 
         let minInterval = 1.0 / max(5, settings.outputHz)
         let now = Date()
         guard now.timeIntervalSince(lastCommand) >= minInterval else { return }
         lastCommand = now
 
+        // 云台控制走真机验证的 04/01 摇杆 PWM 连续流（中位 1024，363...1685）。
+        // 该通道是「转速」语义：偏离中位越远转得越快，因此用头姿偏角/角速度映射。
+        let span = 661.0            // 1685 - 1024 == 1024 - 363
+        let gain = settings.sensitivity
+        var yawPWM = 1024.0
+        var pitchPWM = 1024.0
         var target: GimbalState
-        var frame: [UInt8]
 
         switch settings.controlMode {
         case .angle:
             let yaw = Angle.clamp(result.yaw, -settings.panWindow, settings.panWindow)
             let pitch = Angle.clamp(result.pitch, -settings.tiltWindow, settings.tiltWindow)
-            // 再按 Pocket 4P 的物理可控范围做二次保护
             let yawSafe = Pocket4P.limits.clampPan(yaw)
             let pitchSafe = Pocket4P.limits.clampTilt(pitch)
-            let dt = max(0.016, now.timeIntervalSince(lastTargetTime))
-            let travel = max(abs(yawSafe - lastTarget.yaw), abs(pitchSafe - lastTarget.pitch))
-            let speed = Angle.clamp(travel / dt * 1.2, 10, Pocket4P.limits.maxControlSpeed)
-            frame = GimbalCommand.angle(pitch: pitchSafe, roll: 0, yaw: yawSafe, speed: speed)
+            yawPWM = 1024 + Angle.clamp(yawSafe / settings.panWindow * span * gain, -span, span)
+            pitchPWM = 1024 + Angle.clamp(pitchSafe / settings.tiltWindow * span * gain, -span, span)
             target = GimbalState(pitch: pitchSafe, roll: 0, yaw: yawSafe)
 
         case .speed:
-            let yawSpeed = Angle.clamp(Angle.degrees(result.rateYaw) * settings.sensitivity,
-                                       -Pocket4P.limits.maxControlSpeed,
-                                       Pocket4P.limits.maxControlSpeed)
-            let pitchSpeed = Angle.clamp(Angle.degrees(result.ratePitch) * settings.sensitivity,
-                                         -Pocket4P.limits.maxControlSpeed,
-                                         Pocket4P.limits.maxControlSpeed)
-            frame = GimbalCommand.speed(pitch: pitchSpeed, roll: 0, yaw: yawSpeed)
-            target = GimbalState(pitch: yawSpeed, roll: 0, yaw: yawSpeed) // 速度模式下显示的是"速度指令"
+            let yawRate = Angle.degrees(result.rateYaw) * gain
+            let pitchRate = Angle.degrees(result.ratePitch) * gain
+            yawPWM = 1024 + Angle.clamp(yawRate * 6.0, -span, span)
+            pitchPWM = 1024 + Angle.clamp(pitchRate * 6.0, -span, span)
+            target = GimbalState(pitch: pitchRate, roll: 0, yaw: yawRate) // 显示的是转速指令
         }
+
+        if settings.invertYaw { yawPWM = 2048 - yawPWM }
+        if settings.invertPitch { pitchPWM = 2048 - pitchPWM }
 
         lastTarget = target
         lastTargetTime = now
         targetGimbal = target
-        link.send(frame)
+        link.setGimbal(pitch: Int(pitchPWM.rounded()), yaw: Int(yawPWM.rounded()))
         countCommand()
     }
 
