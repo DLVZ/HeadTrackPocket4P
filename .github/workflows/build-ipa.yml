@@ -21,19 +21,21 @@ jobs:
 
       - name: 编译（不签名）
         run: |
+          # 不用 -derivedDataPath：Xcode 26 要求它必须与 -scheme 同用，
+          # 而本工程没有共享 scheme。改用 SYMROOT 指定产物目录。
           xcodebuild \
             -project AirPodsHeadTrack.xcodeproj \
             -target AirPodsHeadTrack \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath build \
+            SYMROOT="$PWD/build" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             build
 
       - name: 打包 .ipa
         run: |
-          APP="build/Build/Products/Release-iphoneos/AirPodsHeadTrack.app"
+          APP="build/Release-iphoneos/AirPodsHeadTrack.app"
           if [ ! -d "$APP" ]; then
             echo "未找到 .app，实际产物："
             find build -name "*.app" -maxdepth 6
