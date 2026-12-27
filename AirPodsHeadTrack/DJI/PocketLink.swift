@@ -164,7 +164,7 @@ final class PocketLink: ObservableObject {
                 self.waitForUDP()
             case .failure(let text):
                 self.phase = .error
-                self.phaseDetail = "\(text)（若为免费签名 / 无 HotspotConfiguration 授权，请先在 系统设置→Wi-Fi 连上相机热点，再用下方「手动直连」）"
+                self.phaseDetail = "\(text.localizedDescription)（若为免费签名 / 无 HotspotConfiguration 授权，请先在 系统设置→Wi-Fi 连上相机热点，再用下方「手动直连」）"
             }
         }
     }
