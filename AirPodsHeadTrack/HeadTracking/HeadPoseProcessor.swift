@@ -7,13 +7,14 @@ private struct DeadzoneFilter {
 
     mutating func apply(_ v: Double, threshold: Double) -> Double {
         let a = abs(v)
-        // 迟滞：超过 threshold+1° 才激活，回落到 threshold*0.5 以下才关闭
-        if !active && a > threshold + 1.0 { active = true }
-        if active && a < max(0.5, threshold * 0.5) { active = false }
+        // 迟滞随死区缩放：死区小时不能再用固定 1° 的门槛，否则俯仰起始会很迟钝
+        let hysteresis = max(0.4, threshold * 0.5)
+        if !active && a > threshold + hysteresis { active = true }
+        if active && a < max(0.3, threshold * 0.5) { active = false }
         guard active, threshold > 0 else { return active ? v : 0 }
 
         // 平滑过渡，避免死区边界处跳变
-        let ramp = 2.0
+        let ramp = max(0.8, threshold)
         let x = min(1.0, max(0.0, (a - threshold) / ramp))
         let shaped = x * x * (3 - 2 * x)
         return copysign(shaped * max(0, a - threshold), v)
@@ -83,21 +84,24 @@ final class HeadPoseProcessor {
         let rPitch = rate?.y ?? 0
         let still = abs(rYaw) < 0.12 && abs(rPitch) < 0.12
 
-        // 漂移偏置：只在"几乎没动且接近中位"时缓慢学习，避免把故意保持的偏头姿态吃掉
+        // 漂移偏置：只在"几乎没动且接近中位"时缓慢学习，避免把故意保持的偏头姿态吃掉。
+        // 判定阈值按满量程比例缩放（俯仰量程小，固定 6° 会吃掉 1/3 有效姿态）。
         let biasTau = 10.0
-        if still && abs(dYaw) < 6 {
+        let yawNear = max(2.0, settings.panWindow * 0.12)
+        let pitchNear = max(1.5, settings.tiltWindow * 0.22)
+        if still && abs(dYaw) < yawNear {
             biasYaw += (dYaw - biasYaw) * min(1, dt / biasTau)
         }
-        if still && abs(dPitch) < 6 {
+        if still && abs(dPitch) < pitchNear {
             biasPitch += (dPitch - biasPitch) * min(1, dt / biasTau)
         }
 
+        // 此处只输出「干净的头部角度」，方向镜像/反转统一在 HeadTrackEngine 出口处理，
+        // 避免同一反转开关被应用两次而互相抵消。
         let gain = settings.sensitivity
-        let signYaw = settings.invertYaw ? -1.0 : 1.0
-        let signPitch = settings.invertPitch ? -1.0 : 1.0
-        let targetYaw   = Angle.clamp((dYaw - biasYaw) * gain * signYaw,
+        let targetYaw   = Angle.clamp((dYaw - biasYaw) * gain,
                                       -settings.panWindow, settings.panWindow)
-        let targetPitch = Angle.clamp((dPitch - biasPitch) * gain * signPitch,
+        let targetPitch = Angle.clamp((dPitch - biasPitch) * gain,
                                       -settings.tiltWindow, settings.tiltWindow)
         let targetRoll  = Angle.clamp(dRoll * gain, -15, 15)
 

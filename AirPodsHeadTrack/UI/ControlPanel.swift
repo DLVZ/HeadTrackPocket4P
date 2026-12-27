@@ -38,16 +38,22 @@ struct ControlPanel: View {
 
             Divider()
 
+            Text(SettingsStore.ergonomicHint)
+                .font(.caption2).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
             Group {
-                SliderRow(title: "灵敏度", value: $settings.sensitivity, range: 0.3...3.0,
+                SliderRow(title: "灵敏度（总增益）", value: $settings.sensitivity, range: 0.3...3.0,
                           format: "%.2f ×")
-                SliderRow(title: "死区", value: $settings.deadzone, range: 0...10,
+                SliderRow(title: "俯仰增益", value: $settings.pitchGain, range: 0.5...2.5,
+                          format: "%.2f ×")
+                SliderRow(title: "死区", value: $settings.deadzone, range: 0...6,
                           format: "%.1f °")
                 SliderRow(title: "平滑（时间常数）", value: $settings.smoothing, range: 0.02...0.5,
                           format: "%.2f s")
-                SliderRow(title: "平移安全窗口", value: $settings.panWindow, range: 10...58,
+                SliderRow(title: "偏航满量程（转头舒适角）", value: $settings.panWindow, range: 15...60,
                           format: "±%.0f °")
-                SliderRow(title: "俯仰安全窗口", value: $settings.tiltWindow, range: 10...58,
+                SliderRow(title: "俯仰满量程（点头舒适角）", value: $settings.tiltWindow, range: 8...35,
                           format: "±%.0f °")
                 SliderRow(title: "指令频率上限", value: $settings.outputHz, range: 5...40,
                           format: "%.0f Hz")
@@ -60,7 +66,7 @@ struct ControlPanel: View {
                 set: { engine.setSimulation($0) }
             ))
             Toggle("临时锁定云台 (Hold)", isOn: $settings.hold)
-            Toggle("反转偏航", isOn: $settings.invertYaw)
+            Toggle("反转偏航（默认已修正为头镜同向）", isOn: $settings.invertYaw)
             Toggle("反转俯仰", isOn: $settings.invertPitch)
 
             HStack {

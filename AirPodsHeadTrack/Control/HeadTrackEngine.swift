@@ -115,6 +115,7 @@ final class HeadTrackEngine: ObservableObject {
         // 该通道是「转速」语义：偏离中位越远转得越快，因此用头姿偏角/角速度映射。
         let span = 661.0            // 1685 - 1024 == 1024 - 363
         let gain = settings.sensitivity
+        let pitchBoost = settings.pitchGain
         var yawPWM = 1024.0
         var pitchPWM = 1024.0
         var target: GimbalState
@@ -125,18 +126,23 @@ final class HeadTrackEngine: ObservableObject {
             let pitch = Angle.clamp(result.pitch, -settings.tiltWindow, settings.tiltWindow)
             let yawSafe = Pocket4P.limits.clampPan(yaw)
             let pitchSafe = Pocket4P.limits.clampTilt(pitch)
-            yawPWM = 1024 + Angle.clamp(yawSafe / settings.panWindow * span * gain, -span, span)
-            pitchPWM = 1024 + Angle.clamp(pitchSafe / settings.tiltWindow * span * gain, -span, span)
+            // 04/01 摇杆 yaw 通道的正向 = 云台右转，而头部 euler.yaw 正向 = 头左转；
+            // 实机实测「头左摆、云台右走」，故在协议出口做默认镜像，保证头与镜头同向。
+            yawPWM = 1024 - Angle.clamp(yawSafe / settings.panWindow * span * gain, -span, span)
+            // 点头幅度天然只有转头的 ~60%，用俯仰增益单独补偿，避免俯仰发木。
+            pitchPWM = 1024 + Angle.clamp(pitchSafe / settings.tiltWindow * span * gain * pitchBoost,
+                                          -span, span)
             target = GimbalState(pitch: pitchSafe, roll: 0, yaw: yawSafe)
 
         case .speed:
             let yawRate = Angle.degrees(result.rateYaw) * gain
             let pitchRate = Angle.degrees(result.ratePitch) * gain
-            yawPWM = 1024 + Angle.clamp(yawRate * 6.0, -span, span)
-            pitchPWM = 1024 + Angle.clamp(pitchRate * 6.0, -span, span)
+            yawPWM = 1024 - Angle.clamp(yawRate * 6.0, -span, span)
+            pitchPWM = 1024 + Angle.clamp(pitchRate * 6.0 * pitchBoost, -span, span)
             target = GimbalState(pitch: pitchRate, roll: 0, yaw: yawRate) // 显示的是转速指令
         }
 
+        // 方向反转只在此处做一次（处理器里不再应用），开关语义 = 在已修正的默认方向上再反转。
         if settings.invertYaw { yawPWM = 2048 - yawPWM }
         if settings.invertPitch { pitchPWM = 2048 - pitchPWM }
 

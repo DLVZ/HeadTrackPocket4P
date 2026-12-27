@@ -80,9 +80,9 @@ struct HeadPoseView: View {
                     // 角标
                     VStack {
                         HStack {
-                            Text("PAN ±\(Int(settings.panWindow))°").font(.caption2.monospaced())
+                            Text("PAN 满量程 ±\(Int(settings.panWindow))°").font(.caption2.monospaced())
                             Spacer()
-                            Text("TILT ±\(Int(settings.tiltWindow))°").font(.caption2.monospaced())
+                            Text("TILT 满量程 ±\(Int(settings.tiltWindow))°").font(.caption2.monospaced())
                         }
                         .foregroundStyle(.secondary)
                         Spacer()
