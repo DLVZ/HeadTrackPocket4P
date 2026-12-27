@@ -1,0 +1,43 @@
+# 备用工程定义：若手写 pbxproj 在你的 Xcode 版本上打不开，
+# 可安装 XcodeGen (brew install xcodegen) 后在本目录执行 `xcodegen generate`。
+name: AirPodsHeadTrack
+options:
+  deploymentTarget:
+    iOS: "16.0"
+  bundleIdPrefix: com.example
+  xcodeVersion: "15.0"
+  generateEmptyDirectories: false
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  AirPodsHeadTrack:
+    type: application
+    platform: iOS
+    sources:
+      - path: AirPodsHeadTrack
+        excludes:
+          - "**/Info.plist"
+          - "**/*.entitlements"
+    info:
+      path: AirPodsHeadTrack/App/Info.plist
+      properties:
+        NSMotionUsageDescription: 需要读取 AirPods Pro 2 的头部姿态数据，用来驱动大疆 Pocket 4P 云台实现头追。
+        NSBluetoothAlwaysUsageDescription: 需要通过蓝牙发现并连接 Pocket 4P，完成配对和云台控制。
+        NSBluetoothPeripheralUsageDescription: 需要通过蓝牙连接 Pocket 4P 云台相机。
+        NSLocalNetworkUsageDescription: 需要接入 Pocket 4P 的 Wi-Fi 热点，并通过本地网络发送云台控制指令。
+        UILaunchScreen:
+          UIColorName: ""
+    entitlements:
+      path: AirPodsHeadTrack/App/AirPodsHeadTrack.entitlements
+      properties:
+        com.apple.developer.networking.HotspotConfiguration: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.AirPodsHeadTrack
+        GENERATE_INFOPLIST_FILE: NO

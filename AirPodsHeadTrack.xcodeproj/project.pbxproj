@@ -1,0 +1,342 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		BB0000000000000000000001 /* HeadTrackApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000001 /* HeadTrackApp.swift */; };
+		BB0000000000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000002 /* ContentView.swift */; };
+		BB0000000000000000000003 /* HeadPoseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000003 /* HeadPoseView.swift */; };
+		BB0000000000000000000004 /* AttitudeBars.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000004 /* AttitudeBars.swift */; };
+		BB0000000000000000000005 /* StatusPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000005 /* StatusPanel.swift */; };
+		BB0000000000000000000006 /* ControlPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000006 /* ControlPanel.swift */; };
+		BB0000000000000000000007 /* LogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000007 /* LogView.swift */; };
+		BB0000000000000000000008 /* HeadMotionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000008 /* HeadMotionManager.swift */; };
+		BB0000000000000000000009 /* HeadPoseProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000009 /* HeadPoseProcessor.swift */; };
+		BB000000000000000000000A /* QuaternionMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF000000000000000000000A /* QuaternionMath.swift */; };
+		BB000000000000000000000B /* HeadTrackEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF000000000000000000000B /* HeadTrackEngine.swift */; };
+		BB000000000000000000000C /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF000000000000000000000C /* SettingsStore.swift */; };
+		BB000000000000000000000D /* DUML.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF000000000000000000000D /* DUML.swift */; };
+		BB000000000000000000000E /* DUMLCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF000000000000000000000E /* DUMLCommands.swift */; };
+		BB000000000000000000000F /* DeviceProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF000000000000000000000F /* DeviceProfile.swift */; };
+		BB0000000000000000000010 /* BLELink.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000010 /* BLELink.swift */; };
+		BB0000000000000000000011 /* UDPDatalink.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000011 /* UDPDatalink.swift */; };
+		BB0000000000000000000012 /* HotspotJoiner.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000012 /* HotspotJoiner.swift */; };
+		BB0000000000000000000013 /* PocketLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000013 /* PocketLink.swift */; };
+		BB0000000000000000000014 /* LogBus.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000014 /* LogBus.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		FF0000000000000000000001 /* HeadTrackApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeadTrackApp.swift; sourceTree = "<group>"; };
+		FF0000000000000000000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		FF0000000000000000000003 /* HeadPoseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeadPoseView.swift; sourceTree = "<group>"; };
+		FF0000000000000000000004 /* AttitudeBars.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttitudeBars.swift; sourceTree = "<group>"; };
+		FF0000000000000000000005 /* StatusPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusPanel.swift; sourceTree = "<group>"; };
+		FF0000000000000000000006 /* ControlPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlPanel.swift; sourceTree = "<group>"; };
+		FF0000000000000000000007 /* LogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogView.swift; sourceTree = "<group>"; };
+		FF0000000000000000000008 /* HeadMotionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeadMotionManager.swift; sourceTree = "<group>"; };
+		FF0000000000000000000009 /* HeadPoseProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeadPoseProcessor.swift; sourceTree = "<group>"; };
+		FF000000000000000000000A /* QuaternionMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuaternionMath.swift; sourceTree = "<group>"; };
+		FF000000000000000000000B /* HeadTrackEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeadTrackEngine.swift; sourceTree = "<group>"; };
+		FF000000000000000000000C /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
+		FF000000000000000000000D /* DUML.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DUML.swift; sourceTree = "<group>"; };
+		FF000000000000000000000E /* DUMLCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DUMLCommands.swift; sourceTree = "<group>"; };
+		FF000000000000000000000F /* DeviceProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceProfile.swift; sourceTree = "<group>"; };
+		FF0000000000000000000010 /* BLELink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLELink.swift; sourceTree = "<group>"; };
+		FF0000000000000000000011 /* UDPDatalink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UDPDatalink.swift; sourceTree = "<group>"; };
+		FF0000000000000000000012 /* HotspotJoiner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotspotJoiner.swift; sourceTree = "<group>"; };
+		FF0000000000000000000013 /* PocketLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketLink.swift; sourceTree = "<group>"; };
+		FF0000000000000000000014 /* LogBus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogBus.swift; sourceTree = "<group>"; };
+		FF0000000000000000000015 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		FF0000000000000000000016 /* AirPodsHeadTrack.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AirPodsHeadTrack.entitlements; sourceTree = "<group>"; };
+		FF0000000000000000000017 /* AirPodsHeadTrack.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AirPodsHeadTrack.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AA0000000000000000000013 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AA0000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000002 /* App */,
+				AA0000000000000000000003 /* DJI */,
+				AA0000000000000000000004 /* HeadTracking */,
+				AA0000000000000000000005 /* Control */,
+				AA0000000000000000000006 /* UI */,
+				AA0000000000000000000007 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000002 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				FF0000000000000000000001 /* HeadTrackApp.swift */,
+				FF0000000000000000000015 /* Info.plist */,
+				FF0000000000000000000016 /* AirPodsHeadTrack.entitlements */,
+			);
+			path = AirPodsHeadTrack/App;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000003 /* DJI */ = {
+			isa = PBXGroup;
+			children = (
+				FF000000000000000000000D /* DUML.swift */,
+				FF000000000000000000000E /* DUMLCommands.swift */,
+				FF000000000000000000000F /* DeviceProfile.swift */,
+				FF0000000000000000000010 /* BLELink.swift */,
+				FF0000000000000000000011 /* UDPDatalink.swift */,
+				FF0000000000000000000012 /* HotspotJoiner.swift */,
+				FF0000000000000000000013 /* PocketLink.swift */,
+				FF0000000000000000000014 /* LogBus.swift */,
+			);
+			path = AirPodsHeadTrack/DJI;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000004 /* HeadTracking */ = {
+			isa = PBXGroup;
+			children = (
+				FF0000000000000000000008 /* HeadMotionManager.swift */,
+				FF0000000000000000000009 /* HeadPoseProcessor.swift */,
+				FF000000000000000000000A /* QuaternionMath.swift */,
+			);
+			path = AirPodsHeadTrack/HeadTracking;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000005 /* Control */ = {
+			isa = PBXGroup;
+			children = (
+				FF000000000000000000000B /* HeadTrackEngine.swift */,
+				FF000000000000000000000C /* SettingsStore.swift */,
+			);
+			path = AirPodsHeadTrack/Control;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000006 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				FF0000000000000000000002 /* ContentView.swift */,
+				FF0000000000000000000003 /* HeadPoseView.swift */,
+				FF0000000000000000000004 /* AttitudeBars.swift */,
+				FF0000000000000000000005 /* StatusPanel.swift */,
+				FF0000000000000000000006 /* ControlPanel.swift */,
+				FF0000000000000000000007 /* LogView.swift */,
+			);
+			path = AirPodsHeadTrack/UI;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000007 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				FF0000000000000000000017 /* AirPodsHeadTrack.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AA0000000000000000000011 /* AirPodsHeadTrack */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0000000000000000000016 /* Build configuration list for PBXNativeTarget "AirPodsHeadTrack" */;
+			buildPhases = (
+				AA0000000000000000000012 /* Sources */,
+				AA0000000000000000000013 /* Frameworks */,
+				AA0000000000000000000014 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AirPodsHeadTrack;
+			productName = AirPodsHeadTrack;
+			productReference = FF0000000000000000000017 /* AirPodsHeadTrack.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AA0000000000000000000010 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					AA0000000000000000000011 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = AA0000000000000000000015 /* Build configuration list for PBXProject "AirPodsHeadTrack" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				"zh-Hans",
+			);
+			mainGroup = AA0000000000000000000001;
+			productRefGroup = AA0000000000000000000007 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AA0000000000000000000011 /* AirPodsHeadTrack */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AA0000000000000000000014 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AA0000000000000000000012 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BB0000000000000000000001 /* HeadTrackApp.swift in Sources */,
+				BB0000000000000000000002 /* ContentView.swift in Sources */,
+				BB0000000000000000000003 /* HeadPoseView.swift in Sources */,
+				BB0000000000000000000004 /* AttitudeBars.swift in Sources */,
+				BB0000000000000000000005 /* StatusPanel.swift in Sources */,
+				BB0000000000000000000006 /* ControlPanel.swift in Sources */,
+				BB0000000000000000000007 /* LogView.swift in Sources */,
+				BB0000000000000000000008 /* HeadMotionManager.swift in Sources */,
+				BB0000000000000000000009 /* HeadPoseProcessor.swift in Sources */,
+				BB000000000000000000000A /* QuaternionMath.swift in Sources */,
+				BB000000000000000000000B /* HeadTrackEngine.swift in Sources */,
+				BB000000000000000000000C /* SettingsStore.swift in Sources */,
+				BB000000000000000000000D /* DUML.swift in Sources */,
+				BB000000000000000000000E /* DUMLCommands.swift in Sources */,
+				BB000000000000000000000F /* DeviceProfile.swift in Sources */,
+				BB0000000000000000000010 /* BLELink.swift in Sources */,
+				BB0000000000000000000011 /* UDPDatalink.swift in Sources */,
+				BB0000000000000000000012 /* HotspotJoiner.swift in Sources */,
+				BB0000000000000000000013 /* PocketLink.swift in Sources */,
+				BB0000000000000000000014 /* LogBus.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AA0000000000000000000017 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		AA0000000000000000000018 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		AA0000000000000000000019 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = AirPodsHeadTrack/App/AirPodsHeadTrack.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AirPodsHeadTrack/App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.AirPodsHeadTrack;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AA000000000000000000001A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = AirPodsHeadTrack/App/AirPodsHeadTrack.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AirPodsHeadTrack/App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.AirPodsHeadTrack;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AA0000000000000000000015 /* Build configuration list for PBXProject "AirPodsHeadTrack" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0000000000000000000017 /* Debug */,
+				AA0000000000000000000018 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA0000000000000000000016 /* Build configuration list for PBXNativeTarget "AirPodsHeadTrack" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0000000000000000000019 /* Debug */,
+				AA000000000000000000001A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AA0000000000000000000010 /* Project object */;
+}

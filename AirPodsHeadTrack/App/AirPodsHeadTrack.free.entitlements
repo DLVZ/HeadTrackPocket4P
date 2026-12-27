@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!-- 免费 Apple ID（Personal Team）/ 侧载签名用的空 entitlements。
+     Personal Team 无法使用 com.apple.developer.networking.HotspotConfiguration，
+     Xcode 自动签名会注入 application-identifier / team-identifier / get-task-allow，
+     无需在此手写。使用本文件时，热点须在 系统设置 → Wi-Fi 手动加入，
+     再在 App 内点「手动直连」。 -->
+<dict/>
+</plist>

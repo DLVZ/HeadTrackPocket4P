@@ -1,0 +1,15 @@
+# macOS / Xcode
+.DS_Store
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.moved-aside
+*.tmp
+
+# 云编译产物与本地侧载包
+Payload/
+*.ipa
+
+# WorkBuddy 项目数据
+.workbuddy/

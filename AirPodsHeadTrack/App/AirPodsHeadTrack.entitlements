@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- NEHotspotConfiguration：让 App 自动加入 Pocket 4P 的 Wi-Fi 热点。
+	     需要向 Apple 申请 com.apple.developer.networking.HotspotConfiguration 能力，
+	     若没有该授权，请改用 App 内的「手动直连」并先在 iOS 设置里连上相机热点。 -->
+	<key>com.apple.developer.networking.HotspotConfiguration</key>
+	<true/>
+</dict>
+</plist>

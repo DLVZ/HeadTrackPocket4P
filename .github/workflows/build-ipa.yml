@@ -1,0 +1,51 @@
+name: 编译未签名 IPA（无 Mac 部署用）
+
+# 用途：Windows / 无 Mac 时，借 GitHub 托管的 macOS runner 编译出未签名 .ipa，
+# 下载后用 Sideloadly / AltStore 在 Windows 上以个人 Apple ID 签名并安装到 iPad。
+# 触发：仓库 → Actions → 选中本工作流 → Run workflow（手动）。
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 查看 Xcode 版本
+        run: xcodebuild -version
+
+      - name: 切换到免费签名 entitlements
+        run: bash scripts/switch-signing.sh free
+
+      - name: 编译（不签名）
+        run: |
+          xcodebuild \
+            -project AirPodsHeadTrack.xcodeproj \
+            -target AirPodsHeadTrack \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: 打包 .ipa
+        run: |
+          APP="build/Build/Products/Release-iphoneos/AirPodsHeadTrack.app"
+          if [ ! -d "$APP" ]; then
+            echo "未找到 .app，实际产物："
+            find build -name "*.app" -maxdepth 6
+            exit 1
+          fi
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry AirPodsHeadTrack-unsigned.ipa Payload
+          ls -lh AirPodsHeadTrack-unsigned.ipa
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: AirPodsHeadTrack-unsigned-ipa
+          path: AirPodsHeadTrack-unsigned.ipa

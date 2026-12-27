@@ -1,0 +1,3 @@
+# 保证 .sh / .yml / pbxproj 推送到 GitHub 后仍是 LF，
+# macOS Actions runner 上 shell 脚本不会因 CRLF 报 bad interpreter。
+* text=auto eol=lf

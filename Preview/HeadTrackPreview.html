@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>头追 · Pocket 4P — 交互演示</title>
+<style>
+  :root{
+    --bg:#f2f3f7; --card:#ffffff; --soft:#f6f7fa; --line:#e5e7ee;
+    --text:#1c1e26; --muted:#6b7180; --faint:#9aa1b1;
+    --accent:#2f6bff; --accent-soft:rgba(47,107,255,.14);
+    --red:#e5484d; --green:#2ea043; --orange:#e08b2c;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+       -webkit-font-smoothing:antialiased}
+  .wrap{max-width:920px;margin:0 auto;padding:24px 18px 60px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  header h1{font-size:20px;margin:0;letter-spacing:.2px}
+  .badge{font-size:11px;padding:3px 9px;border-radius:20px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .sub{font-size:12.5px;color:var(--muted);margin:0 0 20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;
+        box-shadow:0 1px 2px rgba(20,25,40,.03)}
+  .card h2{font-size:14px;margin:0 0 12px;display:flex;align-items:center;gap:7px}
+  .card h2 .dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+  .pills{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  .pill{background:var(--soft);border:1px solid var(--line);border-radius:11px;padding:9px 10px;
+        font-size:11px;color:var(--muted);min-width:0}
+  .pill b{display:flex;align-items:center;gap:6px;color:var(--text);font-size:12px;margin-top:4px;
+          white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .led{width:7px;height:7px;border-radius:50%;background:var(--green);flex:none}
+  .led.warn{background:var(--orange)}
+  .phase{display:flex;justify-content:space-between;font-size:12px;margin-top:12px;color:var(--muted)}
+  .phase strong{color:var(--green)}
+  .canvas-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .live{font-size:11px;font-weight:700;letter-spacing:.6px;display:flex;align-items:center;gap:6px}
+  .live i{width:7px;height:7px;border-radius:50%;background:var(--red);display:block}
+  .live.hold{color:var(--orange)} .live.hold i{background:var(--orange)}
+  canvas{width:100%;height:250px;display:block;border-radius:13px;background:#fff;border:1px solid var(--line)}
+  .readouts{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:12px}
+  .readout{background:var(--soft);border-radius:10px;padding:8px 10px;min-width:0}
+  .readout span{display:block;font-size:10.5px;color:var(--muted);margin-bottom:3px}
+  .readout b{font:600 13px var(--mono)}
+  .bar-row{margin-bottom:12px}
+  .bar-row .lbl{display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:5px}
+  .bar-row .lbl em{font:11px var(--mono);font-style:normal;color:var(--muted)}
+  .track{height:12px;border-radius:8px;background:var(--soft);position:relative;border:1px solid var(--line)}
+  .fill{position:absolute;top:0;height:100%;background:var(--accent-soft);border-radius:8px}
+  .mid{position:absolute;left:50%;top:-3px;width:2px;height:18px;background:#c6cad6}
+  .actual{position:absolute;top:-3px;width:2px;height:18px;background:var(--green)}
+  .raw{position:absolute;top:2.5px;width:7px;height:7px;border-radius:50%;background:#aeb4c2;transform:translateX(-50%)}
+  .cur{position:absolute;top:0.5px;width:11px;height:11px;border-radius:50%;background:var(--accent);transform:translateX(-50%);box-shadow:0 0 0 2px #fff}
+  .note{font-size:11px;color:var(--faint);margin-top:2px}
+  .btnrow{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+  button{font:inherit;font-size:12.5px;font-weight:600;padding:9px 14px;border-radius:10px;cursor:pointer;
+         border:1px solid var(--line);background:var(--soft);color:var(--text);transition:.15s}
+  button:hover{filter:brightness(.97)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;flex:1}
+  button.primary.on{background:var(--red);border-color:var(--red)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .seg{display:flex;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:6px}
+  .seg button{flex:1;border:0;background:transparent;font-size:12px;padding:7px}
+  .seg button.active{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.08);color:var(--accent)}
+  .hint{font-size:11px;color:var(--muted);margin:0 0 12px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
+  .srow label{display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px}
+  .srow label em{font:11px var(--mono);font-style:normal;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent);height:16px}
+  .toggles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .tg{display:flex;align-items:center;gap:8px;font-size:12px;background:var(--soft);padding:9px 10px;border-radius:10px;cursor:pointer;border:1px solid var(--line)}
+  .tg input{accent-color:var(--accent);width:15px;height:15px}
+  .log{height:130px;overflow:auto;background:#fbfbfd;border:1px solid var(--line);border-radius:10px;padding:9px;font:11px/1.65 var(--mono)}
+  .log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .log .t{color:var(--faint)} .log .ok{color:var(--green)} .log .warn{color:var(--orange)} .log .err{color:var(--red)}
+  footer{font-size:11px;color:var(--faint);line-height:1.7;margin-top:18px}
+  @media(max-width:640px){.grid2{grid-template-columns:1fr}.pills{grid-template-columns:1fr}.readouts{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>头追 · Pocket 4P</h1><span class="badge">iOS App 交互演示</span></header>
+  <p class="sub">AirPods Pro 2 头部姿态 → 处理链 → Osmo Pocket 4P 云台指令。此页为浏览器演示，不连接真实硬件。</p>
+
+  <div class="card">
+    <h2><span class="dot"></span>连接状态</h2>
+    <div class="pills">
+      <div class="pill">AirPods 姿态<b><i class="led"></i><span id="p1">模拟姿态源</span></b></div>
+      <div class="pill">蓝牙 / 热点<b><i class="led warn"></i><span>演示模式（未连接）</span></b></div>
+      <div class="pill">DUML 链路<b><i class="led warn"></i><span>模拟输出</span></b></div>
+    </div>
+    <div class="phase"><span>状态机：<b id="phaseText">待机</b></span><strong id="cmdHz">指令 0 Hz</strong></div>
+  </div>
+
+  <div class="card">
+    <div class="canvas-head">
+      <h2 style="margin:0"><span class="dot"></span>头追显示</h2>
+      <div class="live" id="live"><i></i><span id="liveText">待机</span></div>
+    </div>
+    <canvas id="cv"></canvas>
+    <div class="readouts">
+      <div class="readout"><span>头部偏航</span><b id="r1">+0.0°</b></div>
+      <div class="readout"><span>头部俯仰</span><b id="r2">+0.0°</b></div>
+      <div class="readout"><span>云台实际 Yaw</span><b id="r3">+0.0°</b></div>
+      <div class="readout"><span>云台实际 Pitch</span><b id="r4">+0.0°</b></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="dot"></span>姿态通道</h2>
+    <div id="bars"></div>
+    <p class="note">灰点＝原始姿态，蓝色点＝死区/平滑/限位后输出，绿线＝云台实际回传角度</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="dot"></span>头追控制</h2>
+    <div class="btnrow">
+      <button class="primary" id="btnTrack">开启头追</button>
+      <button id="btnCenter">校准 / 回中</button>
+      <button id="btnSource">启动姿态源</button>
+    </div>
+    <div class="seg" id="seg">
+      <button data-mode="angle" class="active">角度跟随</button>
+      <button data-mode="speed">速度跟随</button>
+    </div>
+    <p class="hint" id="modeHint">头转到哪，镜头指到哪（推荐，平滑可控）</p>
+    <div class="grid2">
+      <div class="srow"><label>灵敏度 <em id="vSens">1.00 ×</em></label><input type="range" id="sens" min="0.3" max="3" step="0.05" value="1"></div>
+      <div class="srow"><label>死区 <em id="vDz">3.0 °</em></label><input type="range" id="dz" min="0" max="10" step="0.5" value="3"></div>
+      <div class="srow"><label>平滑（时间常数） <em id="vSm">0.12 s</em></label><input type="range" id="sm" min="0.02" max="0.5" step="0.01" value="0.12"></div>
+      <div class="srow"><label>平移安全窗口 <em id="vPan">±50 °</em></label><input type="range" id="pan" min="10" max="58" step="1" value="50"></div>
+      <div class="srow"><label>俯仰安全窗口 <em id="vTilt">±40 °</em></label><input type="range" id="tilt" min="10" max="58" step="1" value="40"></div>
+      <div class="srow"><label>指令频率上限 <em id="vHz">30 Hz</em></label><input type="range" id="hz" min="5" max="40" step="1" value="30"></div>
+    </div>
+    <div class="toggles">
+      <label class="tg"><input type="checkbox" id="hold">临时锁定云台 (Hold)</label>
+      <label class="tg"><input type="checkbox" id="invY">反转偏航</label>
+      <label class="tg"><input type="checkbox" id="invP">反转俯仰</label>
+      <label class="tg"><input type="checkbox" id="sim" checked>模拟姿态源</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="dot"></span>事件日志</h2>
+    <div class="log" id="log"></div>
+  </div>
+
+  <footer>
+    演示页复刻了 iOS App 的处理链：四元数相对姿态 → 带迟滞死区 → 漂移偏置消除 → 一阶低通 → 增益/反向 → 安全窗口与 Pocket 4P 物理限位（-235~58 / -125~58，180°/s）。<br>
+    真机工程见 <b>AirPodsHeadTrack.xcodeproj</b>；DJI 侧为第三方逆向 DUML 协议，Pocket 4P 兼容性需实机抓包验证。
+  </footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W=0,H=0;
+function resize(){
+  const r = cv.getBoundingClientRect(), d = window.devicePixelRatio||1;
+  W=r.width; H=r.height; cv.width=W*d; cv.height=H*d; ctx.setTransform(d,0,0,d,0,0);
+}
+window.addEventListener('resize',resize); resize();
+
+// ---- 状态 ----
+const S = {
+  sourceOn:true, tracking:false, hold:false, mode:'angle',
+  sens:1, dz:3, sm:.12, pan:50, tilt:40, hz:30, invY:false, invP:false,
+  biasY:0, biasP:0, fy:0, fp:0, fr:0,
+  dzY:{a:false}, dzP:{a:false}, dzR:{a:false},
+  actualY:0, actualP:0, targetY:0, targetP:0, targetR:0,
+  cmdCount:0, cmdHz:0, hzStart:performance.now(), lastCmd:0,
+  t0:performance.now(), lastFrame:performance.now(),
+  rawY:0, rawP:0, rawR:0
+};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const deadzone=(f,v,t)=>{
+  const A=Math.abs(v);
+  if(!f.a && A>t+1) f.a=true;
+  if(f.a && A<Math.max(.5,t*.5)) f.a=false;
+  if(!f.a) return 0;
+  if(t<=0) return v;
+  const x=clamp((A-t)/2,0,1), shaped=x*x*(3-2*x);
+  return Math.sign(v)*shaped*Math.max(0,A-t);
+};
+function log(msg,cls=''){
+  const d=document.createElement('div'), t=new Date().toLocaleTimeString('zh-CN',{hour12:false});
+  d.innerHTML=`<span class="t">${t}</span> <span class="${cls}">${cls?cls.toUpperCase():'INFO'}</span> ${msg}`;
+  $('log').appendChild(d); $('log').scrollTop=$('log').scrollHeight;
+  while($('log').children.length>120) $('log').removeChild($('log').firstChild);
+}
+function center(){
+  S.biasY=S.biasP=S.fy=S.fp=S.fr=0;
+  S.dzY={a:false};S.dzP={a:false};S.dzR={a:false};
+  S.actualY=S.actualP=S.targetY=S.targetP=S.targetR=0;
+  log('已校准正前方 / 云台回中 04/4C FE08','ok');
+}
+
+// ---- UI 绑定 ----
+$('btnTrack').onclick=()=>{
+  S.tracking=!S.tracking;
+  const b=$('btnTrack');
+  b.textContent=S.tracking?'关闭头追':'开启头追'; b.classList.toggle('on',S.tracking);
+  $('phaseText').textContent=S.tracking?'头追运行中':'待机';
+  if(S.tracking){center();log('已设置云台跟随模式，头追开启 04/0A','ok');}
+  else log('头追已关闭，云台停止 04/0C 0','warn');
+};
+$('btnCenter').onclick=center;
+$('btnSource').onclick=()=>{
+  S.sourceOn=!S.sourceOn; $('btnSource').textContent=S.sourceOn?'停止姿态源':'启动姿态源';
+  $('p1').textContent=S.sourceOn?'模拟姿态源':'未启动';
+  log(S.sourceOn?'CMHeadphoneMotionManager 已启动（演示：正弦姿态）':'已停止耳机运动采集', S.sourceOn?'ok':'warn');
+};
+$('seg').onclick=e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  S.mode=b.dataset.mode;
+  [...$('seg').children].forEach(x=>x.classList.toggle('active',x===b));
+  $('modeHint').textContent=S.mode==='angle'?'头转到哪，镜头指到哪（推荐，平滑可控）':'用头部角速度驱动云台转速（更灵敏，易晕）';
+  log('控制模式切换：'+b.textContent);
+};
+const bind=(id,vid,key,fmt)=>{
+  $(id).oninput=e=>{S[key]=parseFloat(e.target.value); $(vid).textContent=fmt(S[key]);};
+};
+bind('sens','vSens','sens',v=>v.toFixed(2)+' ×');
+bind('dz','vDz','dz',v=>v.toFixed(1)+' °');
+bind('sm','vSm','sm',v=>v.toFixed(2)+' s');
+bind('pan','vPan','pan',v=>'±'+v.toFixed(0)+' °');
+bind('tilt','vTilt','tilt',v=>'±'+v.toFixed(0)+' °');
+bind('hz','vHz','hz',v=>v.toFixed(0)+' Hz');
+$('hold').onchange=e=>{S.hold=e.target.checked;log(S.hold?'云台临时锁定':'解除锁定');};
+$('invY').onchange=e=>S.invY=e.target.checked;
+$('invP').onchange=e=>S.invP=e.target.checked;
+$('sim').onchange=e=>log(e.target.checked?'模拟姿态源开启':'模拟姿态源关闭（真机模式需 AirPods）');
+
+// ---- 姿态条 ----
+const barDefs=[['偏航 Yaw','yaw','pan'],['俯仰 Pitch','pitch','tilt'],['横滚 Roll','roll',null]];
+$('bars').innerHTML=barDefs.map(([t,k])=>`
+  <div class="bar-row" data-k="${k}">
+    <div class="lbl"><span>${t}</span><em id="lb_${k}">目标 +0.0° | 实际 +0.0°</em></div>
+    <div class="track" id="tr_${k}">
+      <div class="fill"></div><div class="mid"></div><div class="actual"></div>
+      <div class="raw"></div><div class="cur"></div>
+    </div>
+  </div>`).join('');
+
+// ---- 主循环 ----
+function frame(now){
+  const dt=Math.min(.05,(now-S.lastFrame)/1000); S.lastFrame=now;
+  const t=(now-S.t0)/1000;
+
+  // 模拟 AirPods 姿态源（正弦头部摆动）→ 相对四元数 → 欧拉角
+  let rawY=0,rawP=0,rawR=0,rateY=0,rateP=0;
+  if(S.sourceOn && $('sim').checked){
+    rawY=Math.sin(t*.55)*28+Math.sin(t*.13)*8;
+    rawP=Math.sin(t*.37+1.1)*12;
+    rawR=Math.sin(t*.29)*3;
+    rateY=Math.cos(t*.55)*28*.55*Math.PI/180;
+    rateP=Math.cos(t*.37+1.1)*12*.37*Math.PI/180;
+  }
+  S.rawY=rawY;S.rawP=rawP;S.rawR=rawR;
+  const dY=deadzone(S.dzY,rawY,S.dz), dP=deadzone(S.dzP,rawP,S.dz), dR=deadzone(S.dzR,rawR,S.dz);
+  const still=Math.abs(rateY)<.12&&Math.abs(rateP)<.12;
+  if(still&&Math.abs(dY)<6) S.biasY+=(dY-S.biasY)*Math.min(1,dt/10);
+  if(still&&Math.abs(dP)<6) S.biasP+=(dP-S.biasP)*Math.min(1,dt/10);
+  const sy=S.invY?-1:1, sp=S.invP?-1:1;
+  const tY=clamp((dY-S.biasY)*S.sens*sy,-S.pan,S.pan);
+  const tP=clamp((dP-S.biasP)*S.sens*sp,-S.tilt,S.tilt);
+  const tR=clamp(dR*S.sens,-15,15);
+  const a=1-Math.exp(-dt/Math.max(.01,S.sm));
+  S.fy+=(tY-S.fy)*a; S.fp+=(tP-S.fp)*a; S.fr+=(tR-S.fr)*a;
+
+  // 生成云台指令（演示：不发真实 DUML，但完整走限位与节流）
+  if(S.tracking&&!S.hold&&(now-S.lastCmd)>=1000/Math.max(5,S.hz)){
+    S.lastCmd=now;
+    if(S.mode==='angle'){
+      S.targetY=clamp(S.fy,-235,58); S.targetP=clamp(S.fp,-125,58); S.targetR=0;
+    }else{
+      S.targetY=clamp(rateY*180/Math.PI*S.sens,-180,180);
+      S.targetP=clamp(rateP*180/Math.PI*S.sens,-180,180); S.targetR=0;
+    }
+    S.cmdCount++;
+  }
+  // 云台遥测一阶跟随（模拟机械响应）
+  S.actualY+=(S.targetY-S.actualY)*Math.min(1,dt*7);
+  S.actualP+=(S.targetP-S.actualP)*Math.min(1,dt*7);
+  if(now-S.hzStart>=1000){S.cmdHz=S.cmdCount*1000/(now-S.hzStart);S.cmdCount=0;S.hzStart=now;}
+
+  draw(); updateUI();
+  requestAnimationFrame(frame);
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  const cx=W/2,cy=H/2,R=Math.min(W,H);
+  // 网格
+  ctx.lineWidth=1; ctx.strokeStyle='rgba(28,30,38,.07)';
+  [.35,.7,1].forEach(s=>{ctx.beginPath();ctx.arc(cx,cy,R*s/2,0,Math.PI*2);ctx.stroke();});
+  ctx.beginPath();ctx.moveTo(cx,8);ctx.lineTo(cx,H-8);ctx.moveTo(8,cy);ctx.lineTo(W-8,cy);ctx.stroke();
+  // 中心十字
+  ctx.strokeStyle='rgba(47,107,255,.45)';ctx.beginPath();ctx.arc(cx,cy,13,0,Math.PI*2);ctx.stroke();
+  // 头部朝向指针（偏航决定方向，横滚决定倾斜）
+  const ang=(clamp(S.fy,-60,60)+clamp(S.fr,-30,30))*Math.PI/180;
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(ang);
+  ctx.fillStyle='rgba(47,107,255,.85)';
+  ctx.beginPath();ctx.roundRect(-2,-47,4,30,2);ctx.fill();
+  ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('◉',0,0);
+  ctx.restore();
+  // 镜头目标点
+  const dx=clamp(S.fy/Math.max(1,S.pan),-1,1)*(W*.38);
+  const dy=-clamp(S.fp/Math.max(1,S.tilt),-1,1)*(H*.34);
+  const x=cx+dx,y=cy+dy;
+  ctx.fillStyle='rgba(229,72,77,.14)';ctx.beginPath();ctx.arc(x,y,17,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#e5484d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='#e5484d';ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fill();
+  // 角标
+  ctx.fillStyle='#9aa1b1';ctx.font='10px ui-monospace,monospace';ctx.textAlign='left';ctx.textBaseline='middle';
+  ctx.fillText('PAN ±'+S.pan.toFixed(0)+'°',10,14);
+  ctx.textAlign='right';ctx.fillText('TILT ±'+S.tilt.toFixed(0)+'°',W-10,14);
+  ctx.textAlign='left';ctx.fillText('AirPods Pro 2 → Pocket 4P',10,H-14);
+  ctx.textAlign='right';ctx.fillText('指令 '+S.cmdHz.toFixed(0)+' Hz',W-10,H-14);
+}
+function updateUI(){
+  const f=v=>(v>=0?'+':'')+v.toFixed(1)+'°';
+  $('r1').textContent=f(S.fy); $('r2').textContent=f(S.fp);
+  $('r3').textContent=f(S.actualY); $('r4').textContent=f(S.actualP);
+  $('cmdHz').textContent='指令 '+S.cmdHz.toFixed(0)+' Hz';
+  const live=$('live');
+  if(!S.tracking){$('liveText').textContent='待机';live.classList.remove('hold');}
+  else{$('liveText').textContent=S.hold?'HOLD':'LIVE';live.classList.toggle('hold',S.hold);}
+  const vals={yaw:[S.rawY,S.fy,S.pan,S.actualY,S.targetY],
+              pitch:[S.rawP,S.fp,S.tilt,S.actualP,S.targetP],
+              roll:[S.rawR,S.fr,15,S.actualY*0,S.targetR]};
+  barDefs.forEach(([t,k])=>{
+    const [raw,cur,range,actual,cmd]=vals[k];
+    const tr=$('tr_'+k), half=tr.clientWidth/2;
+    const px=v=>half+clamp(v/Math.max(1,range),-1,1)*half;
+    tr.querySelector('.raw').style.left=px(raw)+'px';
+    tr.querySelector('.cur').style.left=px(cur)+'px';
+    tr.querySelector('.actual').style.left=px(actual)+'px';
+    const fill=tr.querySelector('.fill'), fx=px(cur)-half;
+    fill.style.left=Math.min(half,half+fx)+'px';fill.style.width=Math.abs(fx)+'px';
+    $('lb_'+k).textContent='目标 '+f(cmd)+' | 实际 '+f(actual);
+  });
+}
+log('演示页已就绪，点击「开启头追」查看头追显示','ok');
+log('DUML 协议来自公开逆向成果，Pocket 4P 兼容性需实机抓包验证','warn');
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
