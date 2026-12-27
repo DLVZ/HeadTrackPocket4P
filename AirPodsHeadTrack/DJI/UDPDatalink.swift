@@ -91,6 +91,11 @@ private func candidateGateways() -> [String] {
 }
 
 // MARK: - CRC（与真机验证实现一致：反射多项式 + 未反射初值）
+private func candidatePorts(preferred: UInt16) -> [UInt16] {
+    var list: [UInt16] = [preferred, 9004, 6001, 60000]
+    var seen = Set<UInt16>()
+    return list.filter { seen.insert($0).inserted }
+}
 private enum RefCRC {
     static func crc8(_ data: [UInt8]) -> UInt8 {
         var crc: UInt8 = 0x77
@@ -643,7 +648,9 @@ final class UDPDatalink: NSObject, ObservableObject, DUMLTransport {
         let local = wifiIPv4Addresses()
         note("本机 Wi-Fi IPv4：\(local.isEmpty ? "未取到（检查「本地网络」权限）" : local.joined(separator: ", "))")
         let gateways = candidateGateways()
+        let ports = candidatePorts(preferred: port)
         note("候选相机网关：\(gateways.joined(separator: " / "))")
+        note("候选 DUML 端口：\(ports.map(String.init).joined(separator: " / "))（官方 Mimo 走 6001）")
         if let first = local.first {
             let p = first.split(separator: ".").map(String.init)
             if p.count == 4 {
@@ -657,15 +664,21 @@ final class UDPDatalink: NSObject, ObservableObject, DUMLTransport {
         var diagnostics: [String] = []
         for gw in gateways {
             guard currentGeneration() == gen else { return }
-            let isPrimary = gw == gateways.first
-            for attempt in 1...2 {
+            let isPrimaryGateway = gw == gateways.first
+            for p in ports {
                 guard currentGeneration() == gen else { return }
-                if attempt == 2 { note("第 2 次尝试：全新传输层（\(gw)）", level: .warn) }
-                let r = runReadinessAttempt(generation: gen, port: port, attempt: attempt,
-                                            gateway: gw, handshakeAttempts: isPrimary ? 20 : 4)
-                if r.succeeded { return }
-                diagnostics.append("\(gw)#\(attempt) \(r.reason)")
-                if !r.reachable { break }
+                let isPrimary = isPrimaryGateway && p == ports.first
+                let handshakeAttempts = isPrimary ? 20 : 4
+                let maxAttempt = isPrimary ? 2 : 1
+                for attempt in 1...maxAttempt {
+                    guard currentGeneration() == gen else { return }
+                    if attempt == 2 { note("第 2 次尝试：全新传输层（\(gw):\(p)）", level: .warn) }
+                    let r = runReadinessAttempt(generation: gen, port: p, attempt: attempt,
+                                                gateway: gw, handshakeAttempts: handshakeAttempts)
+                    if r.succeeded { return }
+                    diagnostics.append("\(gw):\(p)#\(attempt) \(r.reason)")
+                    if !r.reachable { break }
+                }
             }
         }
         let detail = diagnostics.joined(separator: "；")
@@ -674,7 +687,7 @@ final class UDPDatalink: NSObject, ObservableObject, DUMLTransport {
 
     private func runReadinessAttempt(generation gen: Int, port: UInt16, attempt: Int,
                                     gateway: String, handshakeAttempts: Int) -> AttemptResult {
-        tcpPoke(ip: gateway)
+        tcpPoke(ip: gateway, port: port == DL.udpPort ? DL.tcpPokePort : port)
         guard currentGeneration() == gen else {
             return AttemptResult(succeeded: true, reachable: true, reason: "已取消")
         }
@@ -683,7 +696,7 @@ final class UDPDatalink: NSObject, ObservableObject, DUMLTransport {
         do {
             try tx.open(ip: gateway)
         } catch {
-            note("UDP/9004 打开失败（\(gateway)）：\(error)", level: .warn)
+            note("UDP/\(port) 打开失败（\(gateway)）：\(error)", level: .warn)
             return AttemptResult(succeeded: false, reachable: false, reason: "UDP 打开失败 \(error)")
         }
         guard currentGeneration() == gen else { tx.close(); return AttemptResult(succeeded: true, reachable: true, reason: "已取消") }
@@ -695,7 +708,7 @@ final class UDPDatalink: NSObject, ObservableObject, DUMLTransport {
         guard tx.handshake(payload: Data(hs), attempts: handshakeAttempts) != nil else {
             let hex = tx.firstInboundHex.isEmpty ? "无" : tx.firstInboundHex
             let reason = "握手无回包 重试=\(tx.lastHandshakeAttemptCount) 原始包=\(tx.rawInboundDatagramCount) 收包=\(tx.inboundDatagramCount) 异session包=\(tx.rejectedDatagramCount) 首包=\(hex)"
-            note("UDP 握手失败（\(gateway)）：\(reason)", level: .warn)
+            note("UDP/\(port) 握手失败（\(gateway)）：\(reason)", level: .warn)
             let reachable = tx.rawInboundDatagramCount > 0
             clearTransport(tx)
             tx.close()
@@ -704,7 +717,7 @@ final class UDPDatalink: NSObject, ObservableObject, DUMLTransport {
                                  reason: reason)
         }
         guard currentGeneration() == gen else { tx.close(); return AttemptResult(succeeded: true, reachable: true, reason: "已取消") }
-        note("UDP 握手成功（\(gateway)），重试=\(tx.lastHandshakeAttemptCount) session=0x\(String(tx.sessionId, radix: 16))", level: .ok)
+        note("UDP/\(port) 握手成功（\(gateway)），重试=\(tx.lastHandshakeAttemptCount) session=0x\(String(tx.sessionId, radix: 16))", level: .ok)
 
         // Osmosis openDatalink 的既定模式：先排空并 ACK 5 轮
         for _ in 0..<5 { _ = tx.recvAll(durationMs: 400); tx.sendAck() }
@@ -759,12 +772,12 @@ final class UDPDatalink: NSObject, ObservableObject, DUMLTransport {
     }
 
     // MARK: TCP/7001 poke
-    private func tcpPoke(ip: String) {
-        note("TCP/7001 poke 开始（\(ip)）")
+    private func tcpPoke(ip: String, port: UInt16) {
+        note("TCP/\(port) poke 开始（\(ip)）")
         let parameters = NWParameters.tcp
         parameters.requiredInterfaceType = .wifi
         let connection = NWConnection(host: NWEndpoint.Host(ip),
-                                      port: NWEndpoint.Port(rawValue: DL.tcpPokePort)!,
+                                      port: NWEndpoint.Port(rawValue: port)!,
                                       using: parameters)
         let sem = DispatchSemaphore(value: 0)
         let lock = NSLock()
@@ -777,11 +790,11 @@ final class UDPDatalink: NSObject, ObservableObject, DUMLTransport {
             }
         }
         connection.start(queue: DispatchQueue(label: "headtrack.tcp.poke"))
-        let result = sem.wait(timeout: .now() + 1.2)
+        let result = sem.wait(timeout: .now() + 0.8)
         lock.lock(); let ready = becameReady; lock.unlock()
         guard result == .success, ready else {
             connection.cancel()
-            note("TCP/7001 poke 未连上（继续走 UDP，与 Android 实现一致）", level: .warn)
+            note("TCP/\(port) poke 未连上（继续走 UDP）", level: .warn)
             return
         }
         var payload: [UInt8] = [UInt8(DL.defaultIdentifier.utf8.count)]
@@ -792,7 +805,7 @@ final class UDPDatalink: NSObject, ObservableObject, DUMLTransport {
         let sendSem = DispatchSemaphore(value: 0)
         connection.send(content: Data(frame), completion: .contentProcessed { _ in sendSem.signal() })
         _ = sendSem.wait(timeout: .now() + 1.0)
-        note("TCP/7001 pairing 帧已发送", level: .ok)
+        note("TCP/\(port) pairing 帧已发送", level: .ok)
         Thread.sleep(forTimeInterval: 0.4)
         connection.cancel()
     }
