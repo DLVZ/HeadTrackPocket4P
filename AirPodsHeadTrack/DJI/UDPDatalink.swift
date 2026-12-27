@@ -1,5 +1,10 @@
 import Foundation
 import Network
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 
 // MARK: - 真机验证的 UDP 传输层常量
 //
@@ -43,6 +48,46 @@ private enum DL {
     }
 
     static let defaultIdentifier = "284ae5b8d76b3375a04a6417ad71bea3"
+}
+
+// MARK: - 本机 Wi-Fi IPv4 与候选网关
+//
+// Pocket 3 用 192.168.2.1，但 4P 的网段尚无抓包确认。这里从 en* 接口读本机
+// IPv4 推断网关，再叠加常见候选，避免把 192.168.2.1 写死导致「握手无回包」。
+private func wifiIPv4Addresses() -> [String] {
+    var out: [String] = []
+    var head: UnsafeMutablePointer<ifaddrs>?
+    guard getifaddrs(&head) == 0, let head else { return out }
+    defer { freeifaddrs(head) }
+    var cursor: UnsafeMutablePointer<ifaddrs>? = head
+    while let cur = cursor {
+        defer { cursor = cur.pointee.ifa_next }
+        let name = String(cString: cur.pointee.ifa_name)
+        guard name.hasPrefix("en"),
+              (cur.pointee.ifa_flags & UInt32(IFF_UP)) != 0,
+              let addr = cur.pointee.ifa_addr,
+              Int32(addr.pointee.sa_family) == AF_INET else { continue }
+        var sin = sockaddr_in()
+        withUnsafeMutableBytes(of: &sin) { dst in
+            dst.copyBytes(from: UnsafeRawBufferPointer(start: UnsafeRawPointer(addr),
+                                                       count: MemoryLayout<sockaddr_in>.size))
+        }
+        let octets = withUnsafeBytes(of: &sin.sin_addr) { Array($0.prefix(4)) }
+        let ip = octets.map(String.init).joined(separator: ".")
+        if !ip.hasPrefix("169.254") && ip != "127.0.0.1" { out.append(ip) }
+    }
+    return out
+}
+
+private func candidateGateways() -> [String] {
+    var list: [String] = []
+    for ip in wifiIPv4Addresses() {
+        let p = ip.split(separator: ".").map(String.init)
+        if p.count == 4 { list.append("\(p[0]).\(p[1]).\(p[2]).1") }
+    }
+    list += ["192.168.2.1", "192.168.0.1", "192.168.1.1", "10.0.0.1", "172.16.0.1"]
+    var seen = Set<String>()
+    return list.filter { seen.insert($0).inserted }
 }
 
 // MARK: - CRC（与真机验证实现一致：反射多项式 + 未反射初值）
@@ -207,6 +252,7 @@ private final class DumlSessionTransport {
     private(set) var peerAckedTxSeq = 0
     private(set) var lastTxSeq = 0
     private(set) var inboundDatagramCount = 0
+    private(set) var rejectedDatagramCount = 0
     private var seenType2 = false
     private var seenType3 = false
 
@@ -233,6 +279,7 @@ private final class DumlSessionTransport {
         seenType2 = false
         seenType3 = false
         inboundDatagramCount = 0
+        rejectedDatagramCount = 0
         let p = UdpPipe(host: ip, port: port, log: log)
         pipe = p
         // 留时间给「本地网络」权限弹窗
@@ -350,7 +397,9 @@ private final class DumlSessionTransport {
     }
 
     private func accept(_ data: Data) -> Bool {
-        Self.sessionId(in: data) == sessionId
+        let ok = Self.sessionId(in: data) == sessionId
+        if !ok { rejectedDatagramCount += 1 }
+        return ok
     }
 
     private func observe(_ data: Data) {
@@ -540,40 +589,68 @@ final class UDPDatalink: NSObject, ObservableObject, DUMLTransport {
         return generation
     }
 
-    private func connectWorker(generation gen: Int, port: UInt16) {
-        for attempt in 1...2 {
-            guard currentGeneration() == gen else { return }
-            if attempt == 2 { note("第 2 次尝试：全新传输层", level: .warn) }
-            if runReadinessAttempt(generation: gen, port: port, attempt: attempt) { return }
-        }
-        fail("未能与相机建立会话：04/50 心跳无回包（请确认 Wi-Fi 连的是 Pocket 热点）")
+    private struct AttemptResult {
+        let succeeded: Bool
+        let reachable: Bool
+        let reason: String
     }
 
-    private func runReadinessAttempt(generation gen: Int, port: UInt16, attempt: Int) -> Bool {
-        tcpPoke()
-        guard currentGeneration() == gen else { return true }
+    private func connectWorker(generation gen: Int, port: UInt16) {
+        let local = wifiIPv4Addresses()
+        note("本机 Wi-Fi IPv4：\(local.isEmpty ? "未取到（检查「本地网络」权限）" : local.joined(separator: ", "))")
+        let gateways = candidateGateways()
+        note("候选相机网关：\(gateways.joined(separator: " / "))")
+
+        var diagnostics: [String] = []
+        for gw in gateways {
+            guard currentGeneration() == gen else { return }
+            let isPrimary = gw == gateways.first
+            for attempt in 1...2 {
+                guard currentGeneration() == gen else { return }
+                if attempt == 2 { note("第 2 次尝试：全新传输层（\(gw)）", level: .warn) }
+                let r = runReadinessAttempt(generation: gen, port: port, attempt: attempt,
+                                            gateway: gw, handshakeAttempts: isPrimary ? 20 : 4)
+                if r.succeeded { return }
+                diagnostics.append("\(gw)#\(attempt) \(r.reason)")
+                if !r.reachable { break }
+            }
+        }
+        let detail = diagnostics.joined(separator: "；")
+        fail("所有候选网关均无回应（\(detail)）。请确认：相机已开热点、iPad 连的是该热点且选「仍要使用」、设置→本地网络已允许本 App；若日志出现「UDP 发送错误：Operation not permitted」即为本地网络权限被拒")
+    }
+
+    private func runReadinessAttempt(generation gen: Int, port: UInt16, attempt: Int,
+                                    gateway: String, handshakeAttempts: Int) -> AttemptResult {
+        tcpPoke(ip: gateway)
+        guard currentGeneration() == gen else {
+            return AttemptResult(succeeded: true, reachable: true, reason: "已取消")
+        }
 
         let tx = DumlSessionTransport(log: { [weak self] m in self?.note(m) }, port: port)
         do {
-            try tx.open(ip: DL.cameraIP)
+            try tx.open(ip: gateway)
         } catch {
-            fail("UDP/9004 打开失败：\(error)")
-            return true
+            note("UDP/9004 打开失败（\(gateway)）：\(error)", level: .warn)
+            return AttemptResult(succeeded: false, reachable: false, reason: "UDP 打开失败 \(error)")
         }
-        guard currentGeneration() == gen else { tx.close(); return true }
+        guard currentGeneration() == gen else { tx.close(); return AttemptResult(succeeded: true, reachable: true, reason: "已取消") }
         stateLock.lock(); transport = tx; stateLock.unlock()
 
         var hs = DL.handshake
         hs[0] = UInt8(tx.baseSeq & 0xFF)
         hs[1] = UInt8((tx.baseSeq >> 8) & 0xFF)
-        guard tx.handshake(payload: Data(hs)) != nil else {
-            note("UDP 握手耗尽重试次数=\(tx.lastHandshakeAttemptCount)", level: .warn)
+        guard tx.handshake(payload: Data(hs), attempts: handshakeAttempts) != nil else {
+            let reason = "握手无回包 重试=\(tx.lastHandshakeAttemptCount) 收包=\(tx.inboundDatagramCount) 异session包=\(tx.rejectedDatagramCount)"
+            note("UDP 握手失败（\(gateway)）：\(reason)", level: .warn)
+            let reachable = tx.inboundDatagramCount > 0 || tx.rejectedDatagramCount > 0
+            clearTransport(tx)
             tx.close()
-            fail("UDP/9004 握手失败（相机未回应）")
-            return true
+            return AttemptResult(succeeded: false,
+                                 reachable: reachable,
+                                 reason: reason)
         }
-        guard currentGeneration() == gen else { tx.close(); return true }
-        note("UDP 握手成功，重试=\(tx.lastHandshakeAttemptCount) session=0x\(String(tx.sessionId, radix: 16))", level: .ok)
+        guard currentGeneration() == gen else { tx.close(); return AttemptResult(succeeded: true, reachable: true, reason: "已取消") }
+        note("UDP 握手成功（\(gateway)），重试=\(tx.lastHandshakeAttemptCount) session=0x\(String(tx.sessionId, radix: 16))", level: .ok)
 
         // Osmosis openDatalink 的既定模式：先排空并 ACK 5 轮
         for _ in 0..<5 { _ = tx.recvAll(durationMs: 400); tx.sendAck() }
@@ -599,10 +676,11 @@ final class UDPDatalink: NSObject, ObservableObject, DUMLTransport {
         let replies = tx.recvAll(durationMs: 600)
         tx.sendAck()
         guard DumlSessionTransport.findReply(replies, set: 0x04, cmd: 0x50) != nil else {
-            note("就绪尝试 \(attempt) 失败：没收到 04/50 云台心跳回包，收包=\(tx.inboundDatagramCount)", level: .warn)
+            let reason = "收到 \(tx.inboundDatagramCount) 包但无 04/50 心跳回包"
+            note("就绪尝试 \(attempt) 失败（\(gateway)）：\(reason)", level: .warn)
             clearTransport(tx)
             tx.close()
-            return false
+            return AttemptResult(succeeded: false, reachable: true, reason: reason)
         }
 
         stateLock.lock()
@@ -610,9 +688,9 @@ final class UDPDatalink: NSObject, ObservableObject, DUMLTransport {
         pumpRunning = true
         stateLock.unlock()
         publishState(.ready)
-        note("会话已建立：收到 04/50 心跳回包，收包=\(tx.inboundDatagramCount)，可开启头追", level: .ok)
+        note("会话已建立：收到 04/50 心跳回包，网关=\(gateway) 收包=\(tx.inboundDatagramCount)，可开启头追", level: .ok)
         startPump(tx, generation: gen)
-        return true
+        return AttemptResult(succeeded: true, reachable: true, reason: "已建立")
     }
 
     private func clearTransport(_ tx: DumlSessionTransport) {
@@ -627,11 +705,11 @@ final class UDPDatalink: NSObject, ObservableObject, DUMLTransport {
     }
 
     // MARK: TCP/7001 poke
-    private func tcpPoke() {
-        note("TCP/7001 poke 开始")
+    private func tcpPoke(ip: String) {
+        note("TCP/7001 poke 开始（\(ip)）")
         let parameters = NWParameters.tcp
         parameters.requiredInterfaceType = .wifi
-        let connection = NWConnection(host: NWEndpoint.Host(DL.cameraIP),
+        let connection = NWConnection(host: NWEndpoint.Host(ip),
                                       port: NWEndpoint.Port(rawValue: DL.tcpPokePort)!,
                                       using: parameters)
         let sem = DispatchSemaphore(value: 0)
